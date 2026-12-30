@@ -15,7 +15,26 @@ function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0
 function select(i){if(i<0||i>=state.features.length)return;state.selected=i;const p=state.features[i].properties||{};$("emptySelection").classList.add("hidden");$("provinceDetails").classList.remove("hidden");$("provinceName").textContent=nameOf(p);$("provinceCountry").textContent=countryOf(p);$("provinceId").textContent=p.adm1_code||state.features[i].id||"—";$("countryCode").textContent=p.iso_a2||"—";$("provinceType").textContent=p.type_en||p.type||"—";$("provinceCoords").textContent=(p.latitude!=null&&p.longitude!=null)?Number(p.latitude).toFixed(2)+", "+Number(p.longitude).toFixed(2):"—";draw()}
 function hit(x,y){for(let i=state.paths.length-1;i>=0;i--)if(ctx.isPointInPath(state.paths[i],x,y,"evenodd"))return i;return -1}
 function load(data){if(!data||!Array.isArray(data.features))throw Error("This file is not a GeoJSON FeatureCollection.");state.features=data.features.filter(f=>f.geometry&&f.properties);state.paths=state.features.map(f=>buildPath(f.geometry));$("provinceCount").textContent=state.features.length.toLocaleString();$("countryCount").textContent=new Set(state.features.map(f=>(f.properties||{}).iso_a2).filter(Boolean)).size.toLocaleString();loading.classList.add("hidden");errorEl.classList.add("hidden");statusEl.textContent=state.features.length.toLocaleString()+" provinces loaded";fit();draw()}
-async function init(){try{const res=await fetch("data/provinces.geojson");if(!res.ok)throw Error("Dataset missing");load(await res.json())}catch(e){loading.classList.add("hidden");errorEl.classList.remove("hidden");statusEl.textContent="Waiting for province data"}}
+async function init(){
+  try{
+    let res=await fetch("data/provinces.geojson");
+    if(!res.ok) throw Error("Local dataset missing");
+    load(await res.json());
+  }catch(localError){
+    try{
+      statusEl.textContent="Downloading world province data…";
+      const url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/geojson/ne_10m_admin_1_states_provinces.geojson";
+      const res=await fetch(url);
+      if(!res.ok) throw Error("Remote dataset unavailable ("+res.status+")");
+      load(await res.json());
+    }catch(remoteError){
+      loading.classList.add("hidden");
+      errorEl.classList.remove("hidden");
+      statusEl.textContent="Waiting for province data";
+      console.error(localError,remoteError);
+    }
+  }
+}
 function zoom(factor,x=canvas.clientWidth/2,y=canvas.clientHeight/2){const old=state.scale;state.scale=Math.max(state.baseScale*.65,Math.min(state.baseScale*30,state.scale*factor));const k=state.scale/old;state.offsetX=x-(x-state.offsetX)*k;state.offsetY=y-(y-state.offsetY)*k;draw()}
 canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);state.drag={x:e.clientX,y:e.clientY,ox:state.offsetX,oy:state.offsetY,moved:false};canvas.classList.add("dragging")});
 canvas.addEventListener("pointermove",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)state.drag.moved=true;state.offsetX=state.drag.ox+dx;state.offsetY=state.drag.oy+dy;draw()});
