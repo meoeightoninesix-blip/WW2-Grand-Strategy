@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111820">
+  <title>WW2 Grand Strategy — World Map</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">GS</span><span><strong>GRAND STRATEGY</strong><small>WORLD SANDBOX · DEVELOPMENT BUILD</small></span></a>
+    <div class="top-actions"><span class="status-dot"></span><span id="status">Loading map data…</span><button id="resetView" class="quiet">Reset view</button></div>
+  </header>
+  <main class="workspace">
+    <section class="map-shell">
+      <div class="map-toolbar">
+        <div><span class="eyebrow">WORLD MAP</span><strong id="mapSubtitle">Administrative provinces</strong></div>
+        <div class="map-controls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit</button></div>
+      </div>
+      <canvas id="map" aria-label="Interactive world map"></canvas>
+      <div class="map-hint">Drag to pan · Scroll to zoom · Click a province to inspect</div>
+      <div id="loading" class="loading"><div class="spinner"></div><strong>Preparing the world</strong><span>Loading province boundaries…</span></div>
+      <div id="error" class="error hidden"><strong>Map data not found</strong><p>The map viewer is ready, but the province dataset has not been added to <code>data/provinces.geojson</code>.</p><p>Upload the supplied <code>admin1.geojson</code> there, or choose it below.</p><label class="file-button">Choose GeoJSON<input id="fileInput" type="file" accept=".json,.geojson,application/geo+json,application/json"></label></div>
+    </section>
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-heading"><span class="eyebrow">INSPECTOR</span><span class="live-pill">LIVE</span></div>
+        <div id="emptySelection" class="empty-selection"><div class="target-icon">⌖</div><strong>No province selected</strong><p>Select any province on the map to view its details.</p></div>
+        <div id="provinceDetails" class="details hidden">
+          <span class="eyebrow">SELECTED PROVINCE</span><h2 id="provinceName">—</h2><p id="provinceCountry" class="country-name">—</p>
+          <dl><div><dt>Province ID</dt><dd id="provinceId">—</dd></div><div><dt>Country code</dt><dd id="countryCode">—</dd></div><div><dt>Administrative type</dt><dd id="provinceType">—</dd></div><div><dt>Coordinates</dt><dd id="provinceCoords">—</dd></div></dl>
+        </div>
+      </section>
+      <section class="panel search-panel"><span class="eyebrow">FIND A PROVINCE</span><div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Search province or country…" autocomplete="off"></div><div id="searchResults" class="search-results"></div></section>
+      <section class="panel stats-panel"><span class="eyebrow">MAP DATA</span><div class="stat"><strong id="provinceCount">—</strong><span>Provinces / regions</span></div><div class="stat"><strong id="countryCount">—</strong><span>Countries represented</span></div><p class="muted">Stage 1 · Interactive map foundation</p></section>
+    </aside>
+  </main>
+  <footer><span>WW2 GRAND STRATEGY</span><span>STAGE 1 · WORLD MAP RENDERER</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
