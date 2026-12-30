@@ -8,12 +8,12 @@ const nameOf=p=>p.name_en||p.name||"Unnamed province";
 const countryOf=p=>p.admin||p.geonunit||p.iso_a2||"Unknown country";
 function resize(){const r=canvas.getBoundingClientRect();state.dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(r.width*state.dpr);canvas.height=Math.round(r.height*state.dpr);ctx.setTransform(state.dpr,0,0,state.dpr,0,0);if(state.features.length)fit();draw()}
 function visitCoords(coords,fn){if(typeof coords[0]==="number"){fn(coords[0],coords[1]);return}for(const c of coords)visitCoords(c,fn)}
-function buildPath(geometry){const path=new Path2D();const line=ring=>{if(!ring.length)return;path.moveTo(ring[0][0],ring[0][1]);for(let i=1;i<ring.length;i++)path.lineTo(ring[i][0],ring[i][1]);path.closePath()};const polygon=poly=>poly.forEach(line);if(geometry.type==="Polygon")polygon(geometry.coordinates);else if(geometry.type==="MultiPolygon")geometry.coordinates.forEach(polygon);return path}
+function buildPath(geometry){const path=new Path2D();const line=ring=>{if(!ring.length)return;path.moveTo(ring[0][0],ring[0][1]);const stride=ring.length>180?Math.ceil(ring.length/110):1;for(let i=stride;i<ring.length;i+=stride)path.lineTo(ring[i][0],ring[i][1]);const last=ring[ring.length-1];path.lineTo(last[0],last[1]);path.closePath()};const polygon=poly=>poly.forEach(line);if(geometry.type==="Polygon")polygon(geometry.coordinates);else if(geometry.type==="MultiPolygon")geometry.coordinates.forEach(polygon);return path}
 function fit(){const w=canvas.clientWidth,h=canvas.clientHeight,pad=25;const sx=(w-pad*2)/360,sy=(h-pad*2)/180;state.baseScale=Math.min(sx,sy);state.baseX=(w-360*state.baseScale)/2;state.baseY=(h-180*state.baseScale)/2;state.scale=state.baseScale;state.offsetX=state.baseX;state.offsetY=state.baseY;state.cache=null}
 function transformPoint(lon,lat){return [(lon+180)*state.scale+state.offsetX,(90-lat)*state.scale+state.offsetY]}
 function countryKey(f){const p=f.properties||{};return p.admin||p.geounit||p.sov_a3||p.iso_a2||"Unknown"}
 function countryHue(name){let h=0;for(let i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))|0;return ((h%360)+360)%360}
-function provinceFill(f){if(!state.countryMode)return "#b9c7c7";const hue=countryHue(countryKey(f));return "hsl("+hue+", 24%, 68%)"}
+function provinceFill(f){if(!state.countryMode)return "#b9c7c7";const hue=countryHue(countryKey(f));return "hsl("+hue+", 43%, 53%)"}
 function rebuildCache(){
  if(!state.paths.length)return;
  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=state.dpr;
@@ -21,23 +21,13 @@ function rebuildCache(){
  const c=layer.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
  c.fillStyle="#101a23";c.fillRect(0,0,w,h);
  c.save();c.translate(state.baseX+180*state.baseScale,state.baseY+90*state.baseScale);c.scale(state.baseScale,-state.baseScale);
- c.lineJoin="round";c.lineWidth=Math.max(.18,.28/state.baseScale);
+ c.lineJoin="round";c.lineWidth=Math.max(.08,.12/state.baseScale);
  for(let i=0;i<state.paths.length;i++){
   c.fillStyle=provinceFill(state.features[i]);
-  c.strokeStyle="#dce5e1";
+  c.strokeStyle="rgba(225,235,231,0.48)";
   c.fill(state.paths[i],"evenodd");c.stroke(state.paths[i]);
  }
  c.restore();
- if(state.countryMode){
-  c.save();c.font="600 10px system-ui";c.textAlign="center";c.textBaseline="middle";
-  c.lineWidth=2.5;c.strokeStyle="#101a23";c.fillStyle="#f2f1e9";
-  for(const country of state.countries){
-   const x=(country.lon+180)*state.baseScale+state.baseX,y=(90-country.lat)*state.baseScale+state.baseY;
-   if(x<0||y<0||x>w||y>h)continue;
-   c.strokeText(country.name,x,y);c.fillText(country.name,x,y);
-  }
-  c.restore();
- }
  state.cache=layer;
 }
 function draw(){
@@ -48,6 +38,15 @@ function draw(){
  const ratio=state.scale/state.baseScale;
  const x=state.offsetX-state.baseX*ratio,y=state.offsetY-state.baseY*ratio;
  ctx.drawImage(state.cache,x,y,w*ratio,h*ratio);
+ if(state.countryMode&&state.scale/state.baseScale>1.05){
+  ctx.save();ctx.font="600 11px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.lineWidth=3;ctx.strokeStyle="#101a23";ctx.fillStyle="#f5f2e8";
+  for(const country of state.countries){
+   const x=(country.lon+180)*state.scale+state.offsetX,y=(90-country.lat)*state.scale+state.offsetY;
+   if(x<12||y<12||x>w-12||y>h-12)continue;
+   ctx.strokeText(country.name,x,y);ctx.fillText(country.name,x,y);
+  }ctx.restore();
+ }
  if(state.selected>=0){
   ctx.save();ctx.translate(state.offsetX+180*state.scale,state.offsetY+90*state.scale);ctx.scale(state.scale,-state.scale);
   ctx.fillStyle="#d0ad70";ctx.strokeStyle="#f1d9a7";ctx.lineWidth=Math.max(.7,1.4/state.scale);
